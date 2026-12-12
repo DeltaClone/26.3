@@ -54166,69 +54166,6 @@ window.__ready.catch((e) => {
   document.getElementById("label").textContent = `failed to unpack:\n\n${e}`;
 });
 </script>
-<script>
-(() => {
-  const params = new URLSearchParams(location.search);
-  const configured = params.get("proxy") ?? localStorage.getItem("torch_proxy") ?? "https://corsproxy.io/?url=";
-  const proxy = configured === "none" ? "" : configured;
-  if (params.has("proxy")) {
-    if (proxy) localStorage.setItem("torch_proxy", proxy);
-    else localStorage.removeItem("torch_proxy");
-  }
-  const proxyHosts = [
-    "login.live.com",
-    "login.microsoftonline.com",
-    "login.microsoft.com",
-    "user.auth.xboxlive.com",
-    "xsts.auth.xboxlive.com",
-    "sisu.xboxlive.com",
-    "api.minecraftservices.com",
-    "sessionserver.mojang.com",
-    "session.minecraft.net",
-    "textures.minecraft.net",
-    "api.mojang.com",
-    "piston-meta.mojang.com",
-    "launchermeta.mojang.com",
-  ];
-  const shouldProxy = (url) => {
-    if (!proxy) return false;
-    try {
-      const u = new URL(url, location.href);
-      if (u.origin === location.origin) return false;
-      return proxyHosts.some((h) => u.hostname === h || u.hostname.endsWith("." + h));
-    } catch {
-      return false;
-    }
-  };
-  const toProxied = (url) => {
-    if (!shouldProxy(url)) return url;
-    const full = new URL(url, location.href).href;
-    if (proxy && full.startsWith(proxy)) return full;
-    if (proxy.includes("{url}")) return proxy.replace("{url}", encodeURIComponent(full));
-    if (/[?&](url|quest|u)=?$/.test(proxy) || proxy.endsWith("=") || proxy.endsWith("?")) return proxy + encodeURIComponent(full);
-    return proxy + (proxy.endsWith("/") ? "" : "") + full;
-  };
-
-  const realFetch = window.fetch.bind(window);
-  window.fetch = (input, init) => {
-    try {
-      if (typeof input === "string") return realFetch(toProxied(input), init);
-      if (input instanceof URL) return realFetch(toProxied(input.href), init);
-      if (input instanceof Request) {
-        const url = toProxied(input.url);
-        if (url !== input.url) return realFetch(new Request(url, input), init);
-      }
-    } catch {}
-    return realFetch(input, init);
-  };
-
-  const realOpen = XMLHttpRequest.prototype.open;
-  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-    try { url = toProxied(String(url)); } catch {}
-    return realOpen.call(this, method, url, ...rest);
-  };
-})();
-</script>
 <script type="module">
 await window.__ready;
 const { default: init, start_web, take_web_assets, asset_cache_key, ships_assets, seed_mod_file, stored_assets_loaded } = await import(window.__glueUrl);

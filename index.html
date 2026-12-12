@@ -1,14 +1,15 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Torch Client</title>
-<meta name="description" content="Unofficial Minecraft client to play in your browser">
-<meta property="og:title" content="Torch Client">
-<meta property="og:description" content="Unofficial Minecraft client to play in your browser">
+<title>Minecraft 26.3</title>
+<meta name="description" content="Minecraft 26.3 running in your browser">
+<meta property="og:title" content="Minecraft 26.3">
+<meta property="og:description" content="Minecraft 26.3 running in your browser">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Torch">
+<meta property="og:site_name" content="Minecraft 26.3">
 <meta property="og:url" content="https://torchclient.com/play/">
 <link rel="canonical" href="https://torchclient.com/play/">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAeFBMVEV5VTqWbEq5hVyHh4dwsEZoqD5iojhsrEJhoTdpqT9npz1goDZXly1QkCZzs0l2tkyKuVp+vlRqqkCDslOBsFFmpjyQv2CSwWKTwmN/v1WXxmdvr0VkpDqcy2xrq0GNvF11tUttrUN0tEpfnzVxsUd0WERsbGxZPSmGrpghAAAAjElEQVR42gXBB0LCAAAEwd2LGkAFG3ZqIPf/HzLDebPebv+m8XXztlounk8cx5eP994/TN+f68W42nPo7n/Zu55/vn779Fg6t5e2U0+lBTEV2s5YoIptoUAIMEBCgggkClZBEUSKAgUstAAkCJIQm1QHEDQ4K5VCRQMAJCBcUZoSRRpKEwRFogwoKL0BxA0LD3lN79UAAAAASUVORK5CYII=">
 <style>
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 canvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -25,38 +26,15 @@ border: 1px solid #fff; padding: 1px;
 }
 #fill { height: 100%; width: 0%; background: #fff; }
 #pct { font-variant-numeric: tabular-nums; }
-#console {
-width: min(480px, 90vw); max-height: 7em; overflow: hidden;
-font-size: 11px; line-height: 1.3; color: #888; text-align: left;
-white-space: pre-wrap; word-break: break-all;
-}
-#status.overlay {
-inset: auto 0 0 0; display: flex; flex-direction: column;
-align-items: stretch; justify-content: flex-start; gap: 0;
-padding: 0; text-align: left; white-space: normal;
-background: rgba(0, 0, 0, 0.85); border-top: 1px solid #444;
-max-height: 45vh; pointer-events: auto;
-}
-#status.overlay.quiet { display: none; }
-#logbar { display: none; }
-#status.overlay #logbar {
-display: flex; gap: 6px; align-items: center;
-padding: 5px 6px; border-bottom: 1px solid #333; flex: 0 0 auto;
-}
-#logbar button {
-font: inherit; font-size: 11px; color: #ddd; background: #222;
-border: 1px solid #555; border-radius: 3px; padding: 4px 8px;
-}
-#logbar #count { font-size: 11px; color: #888; margin-left: auto; }
-#status.overlay #console {
-width: auto; max-height: none; flex: 1 1 auto; min-height: 0;
-padding: 4px 6px; color: #ff8;
-overflow-y: auto; touch-action: pan-y;
--webkit-user-select: text; user-select: text;
-}
+#console { display: none; }
+#status.overlay { display: none !important; }
+#status.overlay.quiet { display: none !important; }
+#logbar, #logbar * { display: none !important; }
+#console { display: none !important; }
 </style>
 <div id="status">
-<div id="label">loading&#8230;</div>
+<img alt="Minecraft 26.3" width="72" height="72" style="image-rendering:pixelated;image-rendering:crisp-edges;width:72px;height:72px;margin-bottom:0.5rem;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35));" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAeFBMVEV5VTqWbEq5hVyHh4dwsEZoqD5iojhsrEJhoTdpqT9npz1goDZXly1QkCZzs0l2tkyKuVp+vlRqqkCDslOBsFFmpjyQv2CSwWKTwmN/v1WXxmdvr0VkpDqcy2xrq0GNvF11tUttrUN0tEpfnzVxsUd0WERsbGxZPSmGrpghAAAAjElEQVR42gXBB0LCAAAEwd2LGkAFG3ZqIPf/HzLDebPebv+m8XXztlounk8cx5eP994/TN+f68W42nPo7n/Zu55/vn779Fg6t5e2U0+lBTEV2s5YoIptoUAIMEBCgggkClZBEUSKAgUstAAkCJIQm1QHEDQ4K5VCRQMAJCBcUZoSRRpKEwRFogwoKL0BxA0LD3lN79UAAAAASUVORK5CYII=">
+<div id="label">Minecraft 26.3</div>
 <div id="bar"><div id="fill"></div></div>
 <div id="pct">0%</div>
 <div id="logbar">
@@ -54458,7 +54436,7 @@ label.remove();
 document.getElementById("bar").remove();
 pct.remove();
 status.classList.add("overlay");
-if (!forceLog) status.classList.add("quiet");
+status.classList.add("quiet");
 } catch (e) {
 canvas.hidden = true;
 say(`failed to start:\n\n${e}\n\nThe browser console has the detail.`);

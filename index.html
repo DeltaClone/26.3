@@ -53973,11 +53973,11 @@ window.__ready = (async () => {
   const el = document.getElementById("packed");
   const text = el.textContent;
   el.remove();
-  if (text.indexOf("\ufffd") >= 0) {
-    throw new Error("this page was read as UTF-8; open it from disk or serve it without a charset=utf-8 header");
-  }
   const packed = new Uint8Array(13849465);
-  const hi = "\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178", inv = new Uint8Array(0x2123), tab = [0, 13, 60, 250];
+  // This file is UTF-8 (works with charset=utf-8 headers, e.g. GitHub Pages).
+  // The packed payload was transcoded to UTF-8 but represents the same cp1252
+  // code points, so decode by mapping code points back to original bytes.
+  const hi = "\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178", inv = new Uint16Array(0x2123), tab = [0, 13, 60, 250];
   for (let b = 128; b < 160; b++) inv[b] = b;
   for (let b = 0; b < 256; b++) inv[b < 128 || b >= 160 ? b : hi.charCodeAt(b - 128)] = b;
   let j = 0;
@@ -53986,6 +53986,7 @@ window.__ready = (async () => {
     if (b === 250) b = tab[inv[text.charCodeAt(++i)] - 65];
     packed[j++] = b;
   }
+  if (j !== packed.length) throw new Error(`unpacked ${j} of ${packed.length} bytes`);
   if (j !== packed.length) throw new Error(`unpacked ${j} of ${packed.length} bytes`);
 
   const src = "function lzmaDecode(src, onProgress) {\n  let d = src[0];\n  const lc = d % 9; d = (d / 9) | 0;\n  const lp = d % 5; const pb = (d / 5) | 0;\n  let size = 0;\n  for (let i = 0; i < 8; i++) size += src[5 + i] * 2 ** (8 * i);\n  const out = new Uint8Array(size);\n  let ip = 14, op = 0, range = 0xffffffff, code = 0;\n  for (let i = 0; i < 4; i++) code = code * 256 + src[ip++];\n\n  const IS_MATCH = 0, IS_REP = 192, IS_REP_G0 = 204, IS_REP_G1 = 216, IS_REP_G2 = 228,\n    IS_REP0_LONG = 240, POS_SLOT = 432, POS_DEC = 688, ALIGN = 803, LEN = 819,\n    REP_LEN = 1333, LIT = 1847;\n  const p = new Uint16Array(LIT + (0x300 << (lc + lp))).fill(1024);\n\n  const bit = (i) => {\n    const v = p[i];\n    const bound = (range >>> 11) * v;\n    let r;\n    if (code < bound) { range = bound; p[i] = v + ((2048 - v) >> 5); r = 0; }\n    else { range -= bound; code -= bound; p[i] = v - (v >> 5); r = 1; }\n    if (range < 16777216) { range *= 256; code = code * 256 + src[ip++]; }\n    return r;\n  };\n  const tree = (base, n) => {\n    let m = 1;\n    for (let i = 0; i < n; i++) m = (m << 1) | bit(base + m);\n    return m - (1 << n);\n  };\n  const rtree = (base, n) => {\n    let m = 1, s = 0;\n    for (let i = 0; i < n; i++) { const b = bit(base + m); m = (m << 1) | b; s |= b << i; }\n    return s;\n  };\n  const len = (base, ps) => {\n    if (!bit(base)) return tree(base + 2 + ps * 8, 3);\n    if (!bit(base + 1)) return 8 + tree(base + 130 + ps * 8, 3);\n    return 16 + tree(base + 258, 8);\n  };\n\n  const pbMask = (1 << pb) - 1, lpMask = (1 << lp) - 1;\n  let state = 0, rep0 = 0, rep1 = 0, rep2 = 0, rep3 = 0;\n  let nextReport = 1 << 20;\n  while (op < size) {\n    if (op >= nextReport) { nextReport += 1 << 20; if (onProgress) onProgress(op, size); }\n    const ps = op & pbMask;\n    if (!bit(IS_MATCH + (state << 4) + ps)) {\n      const prev = op ? out[op - 1] : 0;\n      const base = LIT + 0x300 * (((op & lpMask) << lc) + (prev >> (8 - lc)));\n      let sym = 1;\n      if (state >= 7) {\n        let mb = out[op - rep0 - 1];\n        do {\n          const mbit = (mb >> 7) & 1; mb <<= 1;\n          const b = bit(base + ((1 + mbit) << 8) + sym);\n          sym = (sym << 1) | b;\n          if (mbit !== b) break;\n        } while (sym < 0x100);\n      }\n      while (sym < 0x100) sym = (sym << 1) | bit(base + sym);\n      out[op++] = sym & 255;\n      state = state < 4 ? 0 : state < 10 ? state - 3 : state - 6;\n      continue;\n    }\n    let n;\n    if (bit(IS_REP + state)) {\n      if (!bit(IS_REP_G0 + state)) {\n        if (!bit(IS_REP0_LONG + (state << 4) + ps)) {\n          state = state < 7 ? 9 : 11;\n          out[op] = out[op - rep0 - 1]; op++;\n          continue;\n        }\n      } else {\n        let dist;\n        if (!bit(IS_REP_G1 + state)) dist = rep1;\n        else {\n          if (!bit(IS_REP_G2 + state)) dist = rep2; else { dist = rep3; rep3 = rep2; }\n          rep2 = rep1;\n        }\n        rep1 = rep0; rep0 = dist;\n      }\n      n = len(REP_LEN, ps);\n      state = state < 7 ? 8 : 11;\n    } else {\n      rep3 = rep2; rep2 = rep1; rep1 = rep0;\n      n = len(LEN, ps);\n      state = state < 7 ? 7 : 10;\n      const slot = tree(POS_SLOT + (n < 3 ? n : 3) * 64, 6);\n      if (slot < 4) rep0 = slot;\n      else {\n        const nd = (slot >> 1) - 1;\n        let dist = (2 | (slot & 1)) * 2 ** nd;\n        if (slot < 14) dist += rtree(POS_DEC + dist - slot, nd);\n        else {\n          let direct = 0;\n          for (let i = nd - 4; i > 0; i--) {\n            range = range >>> 1;\n            let b = 0;\n            if (code >= range) { code -= range; b = 1; }\n            direct = direct * 2 + b;\n            if (range < 16777216) { range *= 256; code = code * 256 + src[ip++]; }\n          }\n          dist += direct * 16 + rtree(ALIGN, 4);\n        }\n        if (dist === 0xffffffff) break;\n        rep0 = dist;\n      }\n    }\n    n += 2;\n    if (rep0 >= op) throw new Error(\"lzma: bad distance\");\n    const end = Math.min(op + n, size);\n    while (op < end) { out[op] = out[op - rep0 - 1]; op++; }\n  }\n  if (onProgress) onProgress(size, size);\n  return out;\n}\n" + `
@@ -54417,8 +54418,8 @@ say("decompressing the client\u2026");
 const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
 return await new Response(stream).arrayBuffer();
 }
-const user = params.get("user") ?? "";
-const server = params.get("server") ?? "";
+const user = "";
+const server = "";
 try {
 say("loading the client\u2026");
 const wasmBytes = await fetchModule(progress);
